@@ -56,66 +56,68 @@ class VrPlayerController(context: Context) {
     }
 
     /**
-     * Creates the player against the GL-provided [surface], prepares [uri] and starts
-     * playback. Call once, after the GL render surface has been created.
+     * Creates the player against the GL-provided [surface], prepares [config].uri and starts
+     * playback. Call once after the GL surface is ready.
      */
-    fun start(uri: Uri, surface: Surface) {
-        val exo = player ?: ExoPlayer.Builder(appContext).build().also { created ->
-            created.setVideoSurface(surface)
+    fun start(surface: Surface, config: PlaybackConfig) {
+        currentUri = config.uri
+
+        val exoPlayer = player ?: ExoPlayer.Builder(appContext).build().also { created ->
             created.addListener(listener)
             player = created
         }
-        currentUri = uri
-        exo.setMediaItem(buildMediaItem(uri))
-        val resumePosition = prefs.getLong(positionKey(uri), 0L)
-        if (resumePosition > 0) {
-            exo.seekTo(resumePosition)
+
+        exoPlayer.setVideoSurface(surface)
+
+        val uriString = config.uri.toString()
+        val mediaItemBuilder = MediaItem.Builder().setUri(config.uri)
+        if (uriString.substringBefore('?').endsWith(".m3u8", ignoreCase = true)) {
+            mediaItemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
         }
-        exo.prepare()
-        exo.playWhenReady = true
+        exoPlayer.setMediaItem(mediaItemBuilder.build())
+
+        val savedPosition = prefs.getLong(positionKey(config.uri), C.TIME_UNSET)
+        if (savedPosition != C.TIME_UNSET && savedPosition > 0L) {
+            exoPlayer.seekTo(savedPosition)
+        }
+
+        exoPlayer.playWhenReady = true
+        exoPlayer.prepare()
     }
 
-    /** Pauses playback and persists the position (call from Activity.onStop). */
     fun pause() {
-        val exo = player ?: return
-        savePosition(exo.currentPosition, exo.duration)
-        exo.playWhenReady = false
+        val exoPlayer = player ?: return
+        saveCurrentPosition(exoPlayer)
+        exoPlayer.pause()
     }
 
-    /** Releases the player and persists the position (call from Activity.onDestroy). */
     fun release() {
-        val exo = player ?: return
-        savePosition(exo.currentPosition, exo.duration)
-        exo.release()
+        val exoPlayer = player ?: return
+        saveCurrentPosition(exoPlayer)
+        exoPlayer.removeListener(listener)
+        exoPlayer.clearVideoSurface()
+        exoPlayer.release()
         player = null
     }
 
-    private fun savePosition(positionMs: Long, durationMs: Long) {
-        if (positionMs < MIN_SAVED_POSITION_MS) return
-        // Do not resume an almost-finished video from its last few seconds.
-        if (durationMs != C.TIME_UNSET && durationMs > 0 &&
-            positionMs > durationMs - NEAR_END_SKIP_MS
-        ) {
-            return
-        }
+    private fun saveCurrentPosition(exoPlayer: ExoPlayer) {
         val uri = currentUri ?: return
-        prefs.edit().putLong(positionKey(uri), positionMs).apply()
-    }
+        val duration = exoPlayer.duration
+        val position = exoPlayer.currentPosition
+        if (position <= 0L) return
 
-    private fun buildMediaItem(uri: Uri): MediaItem {
-        val builder = MediaItem.Builder().setUri(uri)
-        val path = (uri.lastPathSegment ?: "").lowercase()
-        if (path.endsWith(".m3u8") || path.endsWith(".m3u")) {
-            builder.setMimeType(MimeTypes.APPLICATION_M3U8)
+        val editor = prefs.edit()
+        if (duration > 0L && position >= duration - 2_000L) {
+            editor.remove(positionKey(uri))
+        } else {
+            editor.putLong(positionKey(uri), position)
         }
-        return builder.build()
+        editor.apply()
     }
 
-    private fun positionKey(uri: Uri): String = "pos:$uri"
+    private fun positionKey(uri: Uri): String = "pos_${uri.toString().hashCode()}"
 
     companion object {
-        private const val PREFS_NAME = "playback_state"
-        private const val MIN_SAVED_POSITION_MS = 5_000L
-        private const val NEAR_END_SKIP_MS = 5_000L
+        private const val PREFS_NAME = "irisvr_playback_positions"
     }
 }

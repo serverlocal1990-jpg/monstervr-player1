@@ -11,13 +11,6 @@ import java.nio.FloatBuffer
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
-/**
- * Minimal original stereo renderer:
- * - draws the video texture to left/right viewports
- * - applies simple barrel distortion (k1, k2)
- * - applies per-eye vertical flip flags
- * - applies head-tracker yaw/pitch as UV offset
- */
 class VrRenderer(
     private val profile: HeadsetProfile,
     private val headTracker: HeadTracker,
@@ -30,18 +23,12 @@ class VrRenderer(
     @Volatile
     var frameAvailable: Boolean = false
 
-    /**
-     * Whether the source frame is side-by-side stereo (per-eye halves).
-     * When false in VR mode, both eyes render the same full frame (360 mono / flat).
-     */
     @Volatile
     var sbsSource: Boolean = true
 
-    /** Whether to apply lens barrel distortion (on for headset VR, off for flat 2D viewing). */
     @Volatile
     var applyDistortion: Boolean = true
 
-    /** Head-pan gains: fraction of the source UV range swept per radian of yaw/pitch. */
     @Volatile
     var panGainYaw: Float = 0.25f
 
@@ -62,11 +49,14 @@ class VrRenderer(
 
     private var textureId = 0
     private var surfaceTexture: SurfaceTexture? = null
+    private var outputSurface: Surface? = null
 
     private lateinit var quadVertices: FloatBuffer
     private lateinit var quadTexCoords: FloatBuffer
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+        releaseSurfaceResources()
+
         GLES20.glClearColor(0f, 0f, 0f, 1f)
         program = createProgram(VERTEX_SHADER, FRAGMENT_SHADER)
         aPosition = GLES20.glGetAttribLocation(program, "aPosition")
@@ -106,10 +96,13 @@ class VrRenderer(
         GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
         GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
 
-        surfaceTexture = SurfaceTexture(textureId).also { st ->
-            st.setOnFrameAvailableListener { frameAvailable = true }
-            onSurfaceReady(Surface(st))
+        val st = SurfaceTexture(textureId).apply {
+            setOnFrameAvailableListener { frameAvailable = true }
         }
+        val surface = Surface(st)
+        surfaceTexture = st
+        outputSurface = surface
+        onSurfaceReady(surface)
     }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
@@ -156,25 +149,24 @@ class VrRenderer(
             val halfW = w / 2
             if (sbsSource) {
                 val ipdShift = (profile.interLensDistanceMm / 200f) * 0.02f
-                // Left eye (left half of SBS source)
                 GLES20.glViewport(0, 0, halfW, h)
                 GLES20.glUniform1f(uVFlip, if (profile.verticalFlipLeft) 1f else 0f)
                 GLES20.glUniform1f(uEyeOffsetX, -ipdShift)
                 GLES20.glUniform1f(uSbsHalf, -1f)
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
-                // Right eye (right half of SBS source)
+
                 GLES20.glViewport(halfW, 0, w - halfW, h)
                 GLES20.glUniform1f(uVFlip, if (profile.verticalFlipRight) 1f else 0f)
                 GLES20.glUniform1f(uEyeOffsetX, ipdShift)
                 GLES20.glUniform1f(uSbsHalf, 1f)
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
             } else {
-                // Mono source: both eyes render the same full frame.
                 GLES20.glViewport(0, 0, halfW, h)
                 GLES20.glUniform1f(uVFlip, if (profile.verticalFlipLeft) 1f else 0f)
                 GLES20.glUniform1f(uEyeOffsetX, 0f)
                 GLES20.glUniform1f(uSbsHalf, 0f)
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+
                 GLES20.glViewport(halfW, 0, w - halfW, h)
                 GLES20.glUniform1f(uVFlip, if (profile.verticalFlipRight) 1f else 0f)
                 GLES20.glUniform1f(uEyeOffsetX, 0f)
@@ -195,6 +187,16 @@ class VrRenderer(
     }
 
     fun release() {
+        releaseSurfaceResources()
+        if (program != 0) {
+            GLES20.glDeleteProgram(program)
+            program = 0
+        }
+    }
+
+    private fun releaseSurfaceResources() {
+        outputSurface?.release()
+        outputSurface = null
         surfaceTexture?.release()
         surfaceTexture = null
         if (textureId != 0) {
@@ -268,11 +270,10 @@ class VrRenderer(
             uniform vec2 uOffset;
             uniform float uVFlip;
             uniform float uEyeOffsetX;
-            uniform float uSbsHalf; // -1 = left half, +1 = right half, 0 = full frame
+            uniform float uSbsHalf;
 
             void main() {
                 vec2 uv = vTexCoord;
-                // Select SBS half when in VR 2-eye mode.
                 if (uSbsHalf < -0.5) {
                     uv.x = uv.x * 0.5;
                 } else if (uSbsHalf > 0.5) {
@@ -281,7 +282,6 @@ class VrRenderer(
                 if (uVFlip > 0.5) {
                     uv.y = 1.0 - uv.y;
                 }
-                // Map to [-1, 1], apply barrel distortion, then back to [0, 1].
                 vec2 p = uv * 2.0 - 1.0;
                 p.x += uEyeOffsetX;
                 p += uOffset;
@@ -289,7 +289,6 @@ class VrRenderer(
                 float distorted = 1.0 + uK1 * r2 + uK2 * r2 * r2;
                 vec2 d = p * distorted * (1.0 / uScale);
                 vec2 srcUv = (d + 1.0) * 0.5;
-                // Keep sampling inside the selected source half.
                 vec2 minUv = vec2(0.0, 0.0);
                 vec2 maxUv = vec2(1.0, 1.0);
                 if (uSbsHalf < -0.5) { minUv.x = 0.0; maxUv.x = 0.5; }

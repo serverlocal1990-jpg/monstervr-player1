@@ -63,7 +63,7 @@ open class VrPlayerActivity : AppCompatActivity() {
             profile = DefaultHeadsets.IRUSU_MONSTER_VR,
             headTracker = headTracker,
             onSurfaceReady = { surface ->
-                runCatching { controller.start(cfg.uri, surface) }
+                runCatching { controller.start(surface, cfg) }
                     .onFailure { showPlaybackError(it.message ?: getString(R.string.playback_error)) }
             },
         )
