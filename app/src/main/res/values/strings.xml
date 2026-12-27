@@ -23,4 +23,24 @@
     <string name="recenter">Recenter</string>
     <string name="permission_needed">Video permission is needed to show local media.</string>
     <string name="play">Play</string>
+    <string name="back">Back</string>
+    <string name="watch_in_vr">Watch in VR</string>
+    <string name="watch_in_2d">Watch in 2D</string>
+    <string name="format">Format</string>
+    <string name="shape">Shape</string>
+    <string name="choose_format">Video format</string>
+    <string name="choose_shape">Screen shape</string>
+    <string name="format_auto">Auto (detect)</string>
+    <string name="format_vr180_sbs">VR180 SBS</string>
+    <string name="format_360_mono">360 monoscopic</string>
+    <string name="format_2d">Flat 2D</string>
+    <string name="shape_180">180° screen</string>
+    <string name="shape_360">360° screen</string>
+    <string name="shape_flat">Flat screen</string>
+    <string name="grant_permission">Grant permission</string>
+    <string name="buffering">Buffering…</string>
+    <string name="invalid_url">Enter a valid http(s) URL</string>
+    <string name="new_playlist">New playlist…</string>
+    <string name="delete_confirm">Delete %1$s?</string>
+    <string name="added_to_playlist">Added to %1$s</string>
 </resources>
