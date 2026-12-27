@@ -18,7 +18,10 @@ data class PlaylistItem(
  */
 class PlaylistStore(context: Context) {
 
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs by lazy {
+        appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    }
 
     fun names(): List<String> = prefs.all.keys.toList().sorted()
 

@@ -19,7 +19,9 @@ import androidx.media3.exoplayer.ExoPlayer
  * - Persists the last playback position per URI so sessions resume where they left off.
  * - The owning Activity is expected to call [pause] from onStop and [release] from onDestroy.
  */
-class VrPlayerController(private val context: Context) {
+class VrPlayerController(context: Context) {
+
+    private val appContext = context.applicationContext
 
     var player: ExoPlayer? = null
         private set
@@ -33,8 +35,9 @@ class VrPlayerController(private val context: Context) {
     /** Called with a short error label when playback fails. */
     var onPlayerError: ((message: String) -> Unit)? = null
 
-    private val prefs: SharedPreferences =
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs: SharedPreferences by lazy {
+        appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    }
 
     private var currentUri: Uri? = null
 
@@ -57,7 +60,7 @@ class VrPlayerController(private val context: Context) {
      * playback. Call once, after the GL render surface has been created.
      */
     fun start(uri: Uri, surface: Surface) {
-        val exo = player ?: ExoPlayer.Builder(context).build().also { created ->
+        val exo = player ?: ExoPlayer.Builder(appContext).build().also { created ->
             created.setVideoSurface(surface)
             created.addListener(listener)
             player = created

@@ -17,7 +17,10 @@ data class ServerEntry(
  */
 class ServerStore(context: Context) {
 
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs by lazy {
+        appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    }
 
     fun entries(): List<ServerEntry> {
         val raw = prefs.getString(KEY_SERVERS, null) ?: return emptyList()

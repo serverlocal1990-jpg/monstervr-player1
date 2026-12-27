@@ -31,7 +31,7 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var binding: ActivityPlayerBinding
     private lateinit var headTracker: HeadTracker
     private lateinit var renderer: VrRenderer
-    private val controller = VrPlayerController(this)
+    private val controller: VrPlayerController by lazy { VrPlayerController(applicationContext) }
 
     private var config: PlaybackConfig? = null
     private var lastVideoAspect: Float = DEFAULT_ASPECT

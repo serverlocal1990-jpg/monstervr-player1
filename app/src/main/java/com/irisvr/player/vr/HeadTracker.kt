@@ -11,10 +11,14 @@ import android.hardware.SensorManager
  * "Recenter" captures the current orientation as the neutral forward direction.
  */
 class HeadTracker(context: Context) : SensorEventListener {
-    private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-    private val rotationSensor: Sensor? =
+    private val appContext = context.applicationContext
+    private val sensorManager: SensorManager by lazy {
+        appContext.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    }
+    private val rotationSensor: Sensor? by lazy {
         sensorManager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
             ?: sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+    }
 
     private val rotationMatrix = FloatArray(9)
     private val remappedMatrix = FloatArray(9)

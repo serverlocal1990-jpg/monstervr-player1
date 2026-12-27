@@ -32,8 +32,8 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
 
-    val serverStore = ServerStore(this)
-    val playlistStore = PlaylistStore(this)
+    val serverStore: ServerStore by lazy { ServerStore(applicationContext) }
+    val playlistStore: PlaylistStore by lazy { PlaylistStore(applicationContext) }
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
