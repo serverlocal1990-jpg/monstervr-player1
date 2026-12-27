@@ -40,6 +40,8 @@
     <string name="grant_permission">Grant permission</string>
     <string name="buffering">Buffering…</string>
     <string name="invalid_url">Enter a valid http(s) URL</string>
+    <string name="invalid_stream_uri">Cannot open stream: missing or invalid URI</string>
+    <string name="playback_error">Playback error</string>
     <string name="new_playlist">New playlist…</string>
     <string name="delete_confirm">Delete %1$s?</string>
     <string name="added_to_playlist">Added to %1$s</string>

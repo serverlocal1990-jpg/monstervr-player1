@@ -18,6 +18,12 @@
         android:theme="@style/Theme.IrisVRPlayer"
         android:usesCleartextTraffic="true">
         <activity
+            android:name=".ui.VrPlayerActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.IrisVRPlayer.Player" />
+        <activity
             android:name=".ui.PlayerActivity"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:exported="false"

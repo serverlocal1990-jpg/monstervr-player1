@@ -111,7 +111,7 @@ class MainActivity : AppCompatActivity() {
                         context.getString(R.string.watch_in_2d),
                     ),
                 ) { _, which ->
-                    PlayerActivity.start(
+                    VrPlayerActivity.start(
                         context,
                         PlaybackConfig(uri = uri, vrEnabled = which == TAB_MEDIA),
                     )
