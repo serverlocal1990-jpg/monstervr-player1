@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">IrisVR Player</string>
+    <string name="tab_media">Media</string>
+    <string name="tab_folders">Folders</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="tab_servers">Servers</string>
+    <string name="open_stream">Open stream</string>
+    <string name="add_to_playlist">Add to playlist</string>
+    <string name="create_playlist">Create playlist</string>
+    <string name="playlist_name">Playlist name</string>
+    <string name="add_server">Add server / stream</string>
+    <string name="server_name">Name</string>
+    <string name="server_url">Stream or server URL (http/https, .m3u8 supported)</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="no_videos">No videos found. Grant video access or add a network stream.</string>
+    <string name="no_folders">No folders found.</string>
+    <string name="no_playlists">No playlists yet. Create one to get started.</string>
+    <string name="no_servers">No servers/streams yet. Add a network stream URL.</string>
+    <string name="mode_vr">VR 2-Eye</string>
+    <string name="mode_2d">2D</string>
+    <string name="recenter">Recenter</string>
+    <string name="permission_needed">Video permission is needed to show local media.</string>
+    <string name="play">Play</string>
+</resources>
